@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live map – Interactive Park Maps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Site pages, matching the home page redesign (Dec 2026): white page, navy ink, ocean-blue accent */
+:root{--ink:#14304a;--blue:#1a7fbf;--blue-d:#156aa1;--hi:#1a8fd6;--body:#3c566d;--muted:#5d7387;--band:#f2f7fb;--line:#dbe6ef;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font-family:'Plus Jakarta Sans',Helvetica,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:var(--ink)}a:hover{color:var(--blue)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+h1{margin:0;font-size:clamp(36px,5vw,56px);line-height:1.04;font-weight:800;letter-spacing:-.035em;text-wrap:balance}
+h2{margin:0;font-size:clamp(24px,3vw,32px);font-weight:800;letter-spacing:-.025em;text-wrap:balance}
+.btn{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 22px;border-radius:6px;border:0;cursor:pointer}
+.btn:hover{background:var(--blue-d);color:#fff}
+.btn:focus-visible,a:focus-visible{outline:3px solid #ff7a59;outline-offset:2px}
+.top{max-width:1080px;margin:0 auto;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand img{width:40px;height:auto}
+.brand span{font-size:20px;font-weight:700;color:var(--blue);letter-spacing:-.01em}
+.top nav{display:flex;gap:8px 24px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.top nav a{text-decoration:none}
+.top nav a[aria-current]{color:var(--blue)}
+.pagehead{padding:40px 0 8px}
+.pagehead p{margin:16px 0 0;font-size:clamp(17px,1.8vw,19px);line-height:1.5;font-weight:500;color:var(--body);max-width:720px;text-wrap:pretty}
+.cta{margin:0 auto;padding:72px 24px 88px;text-align:center}
+.cta h2{margin-bottom:22px}
+#contact{background:var(--band);padding:64px 0}
+#contact p{margin:12px 0 0;font-size:16px;color:var(--body)}
+#contact a{font-weight:700}
+footer{background:#10263b;color:#c8d6e2;font-size:13px}
+footer .wrap{padding:28px 24px}
+.live{padding:28px 0 24px}
+.demo{border-radius:10px;overflow:hidden;background:#dde6ea;box-shadow:0 1px 2px rgba(20,48,74,.06),0 12px 32px rgba(20,48,74,.08)}
+.demo iframe{display:block;width:100%;height:clamp(460px,78vh,780px);border:0}
+.tips{display:grid;gap:32px;margin:40px 0 0;padding:0;list-style:none;counter-reset:t}
+@media(min-width:760px){.tips{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tips li{counter-increment:t;border-top:2px solid var(--blue);padding-top:18px;font-size:15px;line-height:1.6;color:var(--body)}
+.tips li::before{content:"0" counter(t);display:block;font-size:13px;font-weight:700;color:var(--blue);letter-spacing:.04em;margin-bottom:6px}
+.tips b{display:block;color:var(--ink);font-size:19px;font-weight:800;letter-spacing:-.015em;margin-bottom:6px}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html"><img src="assets/logo.png" alt=""><span>Interactive Park Maps</span></a>
+  <nav aria-label="Main"><a href="live-map.html" aria-current="page">Try the live map</a><a href="how-it-works.html">How it works</a><a href="index.html#about">About us</a><a href="index.html#pricing">Pricing</a><a href="#contact">Contact us</a></nav>
+</header>
+<main>
+<section class="pagehead wrap"><h1>Try the live map</h1><p>This is the interactive 3D map your guests would see. Bluegum Reach Tourist Park is an example park we made up to show the map (not a real place), with powered, unpowered and drive-through sites, waterfront cabins, amenities, a pool and dump points.</p></section>
+<section class="live wrap">
+<div class="demo"><iframe src="bluegum-3d.html" title="Interactive 3D map of Bluegum Reach Tourist Park, a sample park" allow="fullscreen"></iframe></div>
+<ul class="tips">
+<li><b>Look around</b>Drag to spin the map, pinch or scroll to zoom, and use 3D view or Top view.</li>
+<li><b>Find a site</b>Tap any site or cabin, then Directions to see the way from the entrance.</li>
+<li><b>Print it</b>Click Print in the top-right corner to save the A4 site map as a PDF, with your directions on it.</li>
+</ul>
+</section>
+<section class="cta"><h2>Want this for your park?</h2><a class="btn" href="index.html#order">Order your 3D map – $399 incl. GST</a></section>
+</main>
+<section id="contact"><div class="wrap"><h2>Contact us</h2><p>Questions, quotes or extra changes? Email us at <a href="mailto:hello@interactiveparkmaps.com.au">hello@interactiveparkmaps.com.au</a>.</p></div></section>
+<footer><div class="wrap">© 2026 Interactive Park Maps</div></footer>
+<script>
+{
+const frame=document.querySelector('.demo iframe');
+const dlReady=(window.claude&&claude.use)?claude.use('downloads'):Promise.resolve(null);
+addEventListener('message',function(e){
+  if(!frame||e.source!==frame.contentWindow||!e.data)return;
+  if(e.data.type==='campatlas-print-hello'){
+    dlReady.then(function(dl){if(dl)frame.contentWindow.postMessage({type:'campatlas-print-ready'},'*')});
+  }else if(e.data.type==='campatlas-save'&&e.data.data instanceof ArrayBuffer){
+    dlReady.then(function(dl){if(dl)return dl.save({filename:'bluegum-reach-tourist-park-map-A4.pdf',data:e.data.data})}).catch(function(){});
+  }
+});
+}
+</script>
+</body>
+</html>

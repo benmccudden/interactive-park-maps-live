@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Interactive Park Maps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Home page, from the "Pricing Page Redesign" design (Nov 2026): white page, navy ink, ocean-blue accent */
+:root{--ink:#14304a;--blue:#1a7fbf;--blue-d:#156aa1;--hi:#1a8fd6;--body:#3c566d;--muted:#5d7387;--soft:#4d6478;--band:#f2f7fb;--line:#dbe6ef;--field:#c9d8e4;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:#fff;color:var(--ink);font-family:'Plus Jakarta Sans',Helvetica,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:var(--ink)}a:hover{color:var(--blue)}
+input,select,textarea,button{font:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+h2{margin:0;font-size:clamp(28px,3.4vw,38px);font-weight:800;letter-spacing:-.025em;text-wrap:balance}
+.btn{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 22px;border-radius:6px;border:0;cursor:pointer}
+.btn:hover{background:var(--blue-d);color:#fff}
+.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ff7a59;outline-offset:2px}
+.btn:disabled{opacity:.6;cursor:default}
+/* header */
+.top{max-width:1080px;margin:0 auto;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand img{width:40px;height:auto}
+.brand span{font-size:20px;font-weight:700;color:var(--blue);letter-spacing:-.01em}
+.top nav{display:flex;gap:8px 24px;flex-wrap:wrap;font-size:14px;font-weight:600}
+.top nav a{text-decoration:none}
+/* hero */
+.hero{padding:48px 24px 8px;text-align:center}
+.hero h1{margin:0 auto;font-size:clamp(40px,6vw,68px);line-height:1.02;font-weight:800;letter-spacing:-.035em;max-width:780px;text-wrap:balance}
+.hero h1 span{color:var(--hi)}
+.hero p{margin:20px auto 0;font-size:clamp(18px,2vw,21px);line-height:1.45;font-weight:600;max-width:640px;text-wrap:pretty}
+.hero .btn{margin-top:28px}
+.heromap{max-width:1240px;margin:0 auto;padding-top:24px}
+.heromap iframe{display:block;width:100%;height:clamp(300px,42vw,540px);border:0;background:#fff;pointer-events:none}
+.heromap p{margin:6px 24px 0;text-align:center;font-size:12px;color:var(--muted)}
+/* three benefits */
+.benefits{padding:56px 24px 80px}
+.benefits .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:40px}
+.benefit{display:grid;gap:10px;align-content:start;border-top:2px solid var(--blue);padding-top:20px}
+.benefit span{font-size:13px;font-weight:700;color:var(--blue);letter-spacing:.04em}
+.benefit h3{margin:0;font-size:20px;font-weight:800;letter-spacing:-.015em}
+.benefit p{margin:0;font-size:15px;line-height:1.6;color:var(--body);text-wrap:pretty}
+/* A4 */
+.band{background:var(--band)}
+#how{padding:80px 0}
+#how .intro{margin:12px 0 0;text-align:center;font-size:16px;color:var(--body)}
+#how h2{text-align:center}
+.sheet{margin-top:40px;background:#fff;border-radius:8px;box-shadow:0 1px 2px rgba(20,48,74,.06),0 12px 32px rgba(20,48,74,.08);overflow:hidden}
+.sheet img{display:block;width:100%;height:auto}
+#how .after{margin:20px 0 0;font-size:15px;line-height:1.6;color:var(--body)}
+/* pricing */
+#pricing{padding:96px 0}
+#pricing h2,#pricing .intro{text-align:center}
+#pricing .intro{margin:12px auto 0;font-size:16px;color:var(--body)}
+.card{max-width:620px;margin:40px auto 0;border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:10px;padding:clamp(24px,5vw,40px);box-shadow:0 12px 32px rgba(20,48,74,.07)}
+.price{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.price b{font-size:64px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.price span{font-size:15px;color:var(--soft)}
+.items{margin-top:32px;display:grid;gap:28px}
+.item{display:flex;gap:16px}
+.item img{flex:none;width:48px;height:auto;align-self:flex-start}
+.item .t{font-weight:700;font-size:18px}
+.item .s{font-size:14px;color:var(--muted);margin-top:2px}
+.item ul{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:15px;line-height:1.5}
+.item li{display:flex;gap:10px}
+.item li::before{content:"✓";color:var(--hi);font-weight:800}
+.rule{height:1px;background:#e3ecf3}
+.card .btn{display:block;text-align:center;margin-top:36px;font-size:16px;padding:16px}
+.card .note{margin:14px 0 0;text-align:center;font-size:14px;color:var(--muted)}
+.card .note b{color:var(--ink)}
+/* order form */
+#order{padding:88px 0}
+#order .wrap{max-width:720px}
+#order .intro{margin:10px 0 0;font-size:15px;color:var(--soft)}
+form{margin-top:36px;display:grid;gap:28px}
+.f{display:grid;gap:6px}
+.f>.l{font-weight:700;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.f>.h{font-size:13px;color:var(--muted);line-height:1.45}
+.opt{font-size:12px;font-weight:600;background:#e6f2fa;color:#1a6ea6;padding:2px 8px;border-radius:4px}
+.in{width:100%;padding:13px 14px;border:1px solid var(--field);border-radius:6px;background:#fff;font-size:15px;color:var(--ink)}
+.f>.in,.f>.row{margin-top:4px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+select.in.empty{color:var(--muted)}select.in option{color:var(--ink)}
+::placeholder{color:#8aa0ae;opacity:1}
+input[type=file].in{padding:22px 14px;border:1.5px dashed #b4c8d8;font-size:14px}
+textarea.in{resize:vertical}
+form .btn{justify-self:start;font-size:16px;padding:16px 26px}
+#err{color:#b3261e;margin:0;min-height:1.4em}
+#done{display:none;padding:16px;border-radius:6px;background:#e6f2fa;color:#1a6ea6}
+/* about, contact, footer */
+#about{padding:72px 0 96px}
+.about{margin-top:36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:48px;align-items:center}
+.about .ph{aspect-ratio:4/5;max-width:440px;width:100%}
+.about .ph img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 45%;border-radius:10px}
+.about .who{display:grid;gap:4px}
+.about .who b{font-size:28px;font-weight:800;letter-spacing:-.02em}
+.about .who span{font-size:14px;font-weight:600;color:var(--blue)}
+.about .txt{display:grid;gap:16px}
+.about p{margin:0;font-size:16px;line-height:1.65;color:var(--body);text-wrap:pretty}
+#contact{padding:80px 0}
+#contact p{margin:12px 0 0;font-size:16px;color:var(--body)}
+#contact a{font-weight:700}
+footer{background:#10263b;color:#c8d6e2;font-size:13px}
+footer .wrap{padding:28px 24px}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#"><img src="assets/logo.png" alt=""><span>Interactive Park Maps</span></a>
+  <nav aria-label="Main"><a href="live-map.html">Try the live map</a><a href="how-it-works.html">How it works</a><a href="#about">About us</a><a href="#pricing">Pricing</a><a href="#contact">Contact us</a></nav>
+</header>
+
+<main>
+<section class="hero">
+  <h1>Professional maps for <span>Aussie caravan parks.</span></h1>
+  <p>A 3D map guests can spin, zoom and follow to their site, plus a printable A4 map for check-in. $399, delivered in 48 hours.</p>
+  <a class="btn" href="#order">Order your 3D map – $399 incl. GST</a>
+</section>
+
+<section class="heromap">
+  <iframe src="bluegum-hero.html" title="Rotating 3D map of Bluegum Reach Tourist Park, an example park" tabindex="-1"></iframe>
+  <p>Bluegum Reach Tourist Park, an example park (not a real place)</p>
+</section>
+
+<section class="benefits wrap">
+  <div class="grid">
+    <div class="benefit"><span>01</span><h3>Guests find their site first go</h3><p>They tap their site number and follow directions from the entrance. No circling the park after a long drive.</p></div>
+    <div class="benefit"><span>02</span><h3>Fewer questions at reception</h3><p>Every site, cabin, amenities block and dump point is on the map, so your team spends less time giving directions.</p></div>
+    <div class="benefit"><span>03</span><h3>Win more bookings</h3><p>A 3D map on your website lets guests see the pool, the waterfront sites and the cabins before they book, and pick the exact spot they want.</p></div>
+  </div>
+</section>
+
+<section id="how" class="band">
+  <div class="wrap">
+    <h2>Help your visitors navigate your park easily</h2>
+    <p class="intro">No extra design work and no extra cost. Your A4 site map is made from the same 3D map, so the two always match.</p>
+    <div class="sheet"><img id="a4img" src="assets/a4map.jpg" alt="Printable A4 site map of Bluegum Reach Tourist Park with directions to Cabin 3" width="1043" height="742"></div>
+    <p class="after">Every site number and type, amenities block, dump point and fire hose reel is on it, plus a legend, a scale bar and your office details.</p>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap">
+    <h2>Pricing</h2>
+    <p class="intro">One price, one park. Both maps included.</p>
+    <div class="card">
+      <div class="price"><b>$399</b><span>AUD incl. GST · one-off, per park</span></div>
+      <div class="items">
+        <div class="item"><img src="assets/icon3d.png" alt=""><div>
+          <div class="t">Interactive 3D map</div><div class="s">For your website and booking page.</div>
+          <ul><li>Guests spin, zoom and tap their site for directions from the entrance</li><li>Your real roads, sites, cabins and amenities, drawn to scale</li><li>Same site numbers your guests already know</li></ul>
+        </div></div>
+        <div class="rule"></div>
+        <div class="item"><img src="assets/icona4.png" alt=""><div>
+          <div class="t">Printable A4 site map</div><div class="s">For check-in, the noticeboard and booking emails.</div>
+          <ul><li>Every site number and type, amenities, dump point and fire hose reels</li><li>Legend, scale bar and your office details</li><li>Print-ready PDF, always matching your 3D map</li></ul>
+        </div></div>
+      </div>
+      <a class="btn" href="#order">Order your 3D map – $399 incl. GST</a>
+      <p class="note"><b>48-hour turnaround</b> from when we have your address and map.</p>
+    </div>
+  </div>
+</section>
+
+<section id="order" class="band">
+  <div class="wrap">
+    <h2>Order your 3D map</h2>
+    <p class="intro">For parks in Australia only. Your 3D map and A4 site map are delivered by email within 48 hours.</p>
+    <form novalidate>
+      <label class="f"><span class="l">Caravan park name</span><span class="h">As you'd like it shown on your map.</span><input class="in" id="park" autocomplete="organization"></label>
+      <div class="f" role="group" aria-labelledby="addr-l">
+        <span class="l" id="addr-l">Park address</span><span class="h">Australian parks only. We use this to find your park and set the scale.</span>
+        <input class="in" id="addr" placeholder="Street address" aria-label="Street address" autocomplete="address-line1">
+        <div class="row">
+          <input class="in" id="town" placeholder="Suburb or town" aria-label="Suburb or town" autocomplete="address-level2">
+          <select class="in empty" id="state" aria-label="State or territory" autocomplete="address-level1"><option value="">State or territory</option><option>NSW</option><option>VIC</option><option>QLD</option><option>WA</option><option>SA</option><option>TAS</option><option>ACT</option><option>NT</option></select>
+          <input class="in" id="pc" placeholder="Postcode" aria-label="Postcode" inputmode="numeric" maxlength="4" autocomplete="postal-code">
+        </div>
+      </div>
+      <label class="f"><span class="l">Your site map and photos</span><span class="h">Add the map you give guests now (photo, scan or PDF). Drone or aerial photos are optional but help us place buildings and trees. Up to 6 files.</span><input class="in" type="file" id="files" multiple accept="image/*,application/pdf"></label>
+      <label class="f"><span class="l">Anything we should know, or extra changes you'd like? <span class="opt">Optional</span></span><span class="h">List any extras, such as new sites or cabins, extra amenity icons or other edits, and we'll email you a quote for them before we start.</span><textarea class="in" id="notes" rows="4" placeholder="e.g. Add an extra powered site next to site 70, add 3 cabins along the waterfront, show the new camp kitchen near the amenities block"></textarea></label>
+      <label class="f"><span class="l">Email</span><span class="h">And most importantly, where you will receive things.</span><input class="in" type="email" id="email" autocomplete="email"></label>
+      <button class="btn" id="go" type="button">Continue to payment – $399 incl. GST</button>
+      <p id="err" role="alert"></p>
+      <div id="done" role="status"></div>
+    </form>
+  </div>
+</section>
+
+<section id="about">
+  <div class="wrap">
+    <h2>About us</h2>
+    <div class="about">
+      <div class="ph"><img src="assets/ben-desk.jpg" alt="Ben working on a park map at his desk" loading="lazy"></div>
+      <div class="txt">
+        <div class="who"><b>Ben</b><span>Founder, Interactive Park Maps</span></div>
+        <p>Ben and his family have spent years towing a van around Australia, staying everywhere from beachside holiday parks to small-town showgrounds. Too many arrivals ended with a photocopied map and a slow lap of the park looking for the right site.</p>
+        <p>He started Interactive Park Maps to fix that. Every map is built by hand from your park's real layout, so guests see the same roads, sites and amenities they'll find when they pull in.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="wrap">
+    <h2>Contact us</h2>
+    <p>Questions, quotes or extra changes? Email us at <a href="mailto:hello@interactiveparkmaps.com.au">hello@interactiveparkmaps.com.au</a>.</p>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">© 2026 Interactive Park Maps</div></footer>
+
+<script>
+{
+// the spinning hero map also draws the A4 page, so the A4 picture always matches the current map
+const hero = document.querySelector('.heromap iframe'), a4 = document.getElementById('a4img');
+addEventListener('message', function (e) {
+  if (!hero || e.source !== hero.contentWindow || !e.data) return;
+  if (e.data.type === 'campatlas-a4' && typeof e.data.src === 'string' && e.data.src.indexOf('data:image/jpeg;base64,') === 0) {
+    const img = new Image(); img.onload = function () { a4.src = img.src; }; img.src = e.data.src;
+  }
+});
+
+// order form checks
+const PC = {NSW:[[1000,2599],[2619,2899],[2921,2999]],ACT:[[200,299],[2600,2618],[2900,2920]],VIC:[[3000,3999],[8000,8999]],QLD:[[4000,4999],[9000,9999]],SA:[[5000,5999]],WA:[[6000,6999]],TAS:[[7000,7999]],NT:[[800,999]]};
+const pcOk = (st, n) => (PC[st] || []).some(r => n >= r[0] && n <= r[1]);
+const $ = id => document.getElementById(id);
+$('state').addEventListener('change', function () { this.classList.toggle('empty', !this.value); });
+$('pc').addEventListener('input', function () { this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4); });
+const err = $('err'), done = $('done'), files = $('files'), TOO_MANY = 'Please choose up to 6 files.';
+files.addEventListener('change', function () {
+  if (files.files.length > 6) { err.textContent = TOO_MANY; files.value = ''; }
+  else if (err.textContent === TOO_MANY) err.textContent = '';
+});
+$('go').addEventListener('click', function () {
+  const p = $('park').value.trim(), a = $('addr').value.trim(), tw = $('town').value.trim(), st = $('state').value, pc = $('pc').value.trim(), em = $('email').value.trim(), n = files.files.length;
+  if (!p || !a || !tw || !st || !pc || !em || !n) { err.textContent = 'Please add your caravan park name, full address, email and current site map.'; return; }
+  if (!/^[0-9]{4}$/.test(pc)) { err.textContent = 'Enter a 4-digit Australian postcode.'; return; }
+  if (!pcOk(st, +pc)) { err.textContent = 'That postcode isn’t in ' + st + '. Check the state and postcode.'; return; }
+  if (em.indexOf('@') < 1) { err.textContent = 'Enter a valid email address.'; return; }
+  err.textContent = '';
+  done.style.display = 'block';
+  done.textContent = 'Thanks, ' + p + '. Order details captured. Payment and file upload connect here once the back end is added.';
+  this.disabled = true;
+});
+}
+</script>
+</body>
+</html>

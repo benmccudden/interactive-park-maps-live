@@ -160,7 +160,7 @@ header,footer,#legend,#compass,#controls,#note,#edbar,#det,#sitepop,#paint,#sche
   <div id="sitepop" class="panel" hidden><span id="sitepop-n"></span><button id="sitepop-go" class="primary">Directions</button></div>
   <div id="err">The 3D view couldn't start in this browser.</div>
 </div>
-<footer><span>3D map by Interactive Park Maps · Bluegum Reach Tourist Park (sample) · <span id="updated">Updated Nov 2026</span></span></footer>
+<footer><span>Map by Interactive Park Maps · Bluegum Reach Tourist Park (sample) · <span id="updated">Updated Nov 2026</span></span></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -811,54 +811,131 @@ function flatMapCanvas() {
     try { const dflt = items.find(i => i.kind === 'site' && i.printDefault), px = dflt && routeTo(dflt);
       if (px) { const w = routeWorld(px); if (w.length > 1) { rSite = dflt; rPts = w; } } } catch (_) {}
   }
-  x.fillStyle = SC.paper; x.fillRect(0, 0, W, H);
+  // The printed / 2D map uses the 7/10 print-friendly style (Interactive Park Maps restructure plan): light pastel washes,
+  // white roads, outlined trees, soft site tints and crisp dark linework, so it looks good on screen and prints on an
+  // office printer without heavy ink. The 3D scene keeps its own richer colours.
+  const PR = {grass: '#e7f1dc', stripe: '#e1edd4', water: '#d4e8f4', waterEdge: '#5f93b5', bank: '#efe7cf', road: '#ffffff', roadEdge: '#6b7780', bayLine: '#a3adb5',
+    apron: '#f1efe9', path: '#f8f3e7', pathEdge: '#c9bfa6', park: '#d6eac4', parkEdge: '#5c8445', play: '#fbe3c0', playEdge: '#a8743c', deck: '#f4f0e6', pool: '#c4e6f5',
+    line: '#2b3a44', street: '#e6e8ea', canopy: ['#cfe3bf', '#c6deb3', '#d8e9c9'], canopyIn: '#b7d49f', treeEdge: '#34502c', leaf: '#6f9a5a', fence: '#7d8891'};
+  const PRINT_SITE = {P: '#fbe3c4', UP: '#dcefd0', DT: '#d3e7f6', CAB: '#f7d5cc'};
+  const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
   // map frame
   x.save(); x.beginPath(); x.rect(OX, OY, IW*K, IH*K); x.clip();
   x.setTransform(K, 0, 0, K, OX, OY);
-  x.filter = 'brightness(1.09) saturate(1.03)'; x.drawImage(gcPrint, 0, 0, IW, IH); x.filter = 'none';
+  x.lineCap = x.lineJoin = 'round';
+  const pl = (pts, close) => { x.beginPath(); pts.forEach(([a,b],i) => i ? x.lineTo(a,b) : x.moveTo(a,b)); if (close) x.closePath(); };
+  const strokeL = (pts, w, col, dash) => { pl(pts); x.lineWidth = w; x.strokeStyle = col; x.setLineDash(dash || []); x.stroke(); x.setLineDash([]); };
+  const box4 = pts => { const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+  // grass wash with faint mowing stripes
+  x.fillStyle = PR.grass; x.fillRect(0, 0, IW, IH);
+  x.fillStyle = PR.stripe; for (let sx0 = -300; sx0 < 1300; sx0 += 26) { x.save(); x.translate(sx0, 0); x.rotate(-0.18); x.fillRect(0, -200, 12, 1200); x.restore(); }
+  // lake along the north boundary: pale water, crisp shoreline
+  const shore = []; for (let sx0 = IW; sx0 >= 0; sx0 -= 20) shore.push([sx0, GEN.wy + Math.sin(sx0/70 + GEN.seed)*9 + Math.sin(sx0/23)*3]);
+  x.fillStyle = PR.water; pl([[0,0],[IW,0],...shore], true); x.fill();
+  strokeL(shore.map(([a,b]) => [a, b + 3]), 4, PR.bank); strokeL(shore, 1.2, PR.waterEdge);
+  x.strokeStyle = 'rgba(95,147,181,0.35)'; x.lineWidth = 0.8; for (let k = 0; k < 8; k++) { x.beginPath(); x.moveTo(40+k*115, 18+k%2*8); x.lineTo(90+k*115, 18+k%2*8); x.stroke(); }
+  strokeL([[8,70],[8,766],[IW-8,766],[IW-8,70]], 1, PR.fence, [5,3]);   // boundary fence
+  // park and playground
+  x.fillStyle = PR.park; pl(GEN.park, true); x.fill(); x.lineWidth = 1.2; x.strokeStyle = PR.parkEdge; x.stroke();
+  { const [a,b,c2,d] = GEN.play; x.beginPath(); x.ellipse((a+c2)/2, (b+d)/2, (c2-a)/2, (d-b)/2, 0, 0, Math.PI*2); x.fillStyle = PR.play; x.fill(); x.lineWidth = 1.2; x.strokeStyle = PR.playEdge; x.stroke(); }
+  // pool: deck, water, toddler pool, fence
+  { const [x0,y0,x1,y1] = box4(GEN.pool), px0 = x0+14, py0 = y0+16, px1 = x1-14, py1 = y1-36;
+    x.fillStyle = PR.deck; x.fillRect(x0, y0, x1-x0, y1-y0);
+    x.fillStyle = PR.pool; x.fillRect(px0, py0, px1-px0, py1-py0); x.lineWidth = 1.4; x.strokeStyle = PR.line; x.strokeRect(px0, py0, px1-px0, py1-py0);
+    x.strokeStyle = 'rgba(43,58,68,0.25)'; x.lineWidth = 0.6; for (let lx0 = px0+12; lx0 < px1; lx0 += 12) { x.beginPath(); x.moveTo(lx0, py0+4); x.lineTo(lx0, py1-4); x.stroke(); }
+    x.fillStyle = PR.pool; x.fillRect(px0+4, py1+8, 40, 18); x.lineWidth = 1.2; x.strokeStyle = PR.line; x.strokeRect(px0+4, py1+8, 40, 18);
+    strokeL([[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]], 1.2, PR.line, [3,2]); }
+  // visitor car park
+  { const [x0,y0,x1,y1] = box4(GEN.carpark);
+    x.fillStyle = PR.road; x.fillRect(x0, y0, x1-x0, y1-y0); x.lineWidth = 1.2; x.strokeStyle = PR.roadEdge; x.strokeRect(x0, y0, x1-x0, y1-y0);
+    const BW = 8.5, BD = 18, n = Math.floor((x1 - x0 - 4) / BW), sx1 = x0 + (x1 - x0 - n*BW)/2;
+    x.beginPath(); for (let k = 0; k <= n; k++) { const bx = sx1 + k*BW; x.moveTo(bx, y0 + 1.5); x.lineTo(bx, y0 + BD); x.moveTo(bx, y1 - BD); x.lineTo(bx, y1 - 1.5); }
+    x.moveTo(sx1, y0 + BD); x.lineTo(sx1 + n*BW, y0 + BD); x.moveTo(sx1, y1 - BD); x.lineTo(sx1 + n*BW, y1 - BD);
+    x.lineWidth = 0.8; x.strokeStyle = PR.bayLine; x.stroke(); }
+  // roads: white corridors with crisp kerbs
+  (GEN.aprons || []).forEach(q => { x.fillStyle = PR.apron; pl(q, true); x.fill(); x.lineWidth = 0.9; x.strokeStyle = PR.roadEdge; x.stroke(); });
+  const PATHS2 = GEN.roads.filter(r => r.path), VEH2 = GEN.roads.filter(r => !r.path), CULS2 = GEN.culs || [];
+  PATHS2.forEach(r => strokeL(r.p, r.w + 2, PR.pathEdge)); PATHS2.forEach(r => strokeL(r.p, r.w, PR.path));
+  VEH2.forEach(r => strokeL(r.p, r.w + 2.4, PR.roadEdge));
+  CULS2.forEach(([cx0, cy0, rr]) => { x.beginPath(); x.arc(cx0, cy0, rr + 1.2, 0, Math.PI*2); x.fillStyle = PR.roadEdge; x.fill(); });
+  VEH2.forEach(r => strokeL(r.p, r.w, PR.road));
+  CULS2.forEach(([cx0, cy0, rr]) => { x.beginPath(); x.arc(cx0, cy0, rr, 0, Math.PI*2); x.fillStyle = PR.road; x.fill(); });
+  (GEN.lots || []).forEach(([x0, y0, x1, y1, side]) => {
+    const BW = 8.5, roadX = side === 'w' ? x0 : x1, backX = side === 'w' ? x1 : x0;
+    x.fillStyle = PR.road; x.fillRect(x0, y0, x1 - x0, y1 - y0);
+    x.beginPath(); x.moveTo(roadX, y0); x.lineTo(backX, y0); x.lineTo(backX, y1); x.lineTo(roadX, y1); x.lineWidth = 1.2; x.strokeStyle = PR.roadEdge; x.stroke();
+    x.beginPath(); const n = Math.round((y1 - y0) / BW), bx = roadX + (side === 'w' ? 3 : -3);
+    for (let k = 1; k < n; k++) { const by = y0 + k*(y1 - y0)/n; x.moveTo(bx, by); x.lineTo(backX, by); }
+    x.lineWidth = 0.8; x.strokeStyle = PR.bayLine; x.stroke();
+  });
+  [-1, 1].forEach(sg => { const ex = GEN.ent + sg*13, R = 14;   // entrance flares into the street
+    x.beginPath(); x.moveTo(ex + sg*R, 772); x.quadraticCurveTo(ex, 772, ex, 772 - R); x.lineTo(ex, 772); x.closePath(); x.fillStyle = PR.road; x.fill();
+    x.beginPath(); x.moveTo(ex + sg*R, 772); x.quadraticCurveTo(ex, 772, ex, 772 - R); x.lineWidth = 1.2; x.strokeStyle = PR.roadEdge; x.stroke(); });
+  // public street along the south boundary
+  x.fillStyle = PR.street; x.fillRect(0, 772, IW, 28);
+  strokeL([[0, 772], [GEN.ent - 27, 772]], 1.2, PR.roadEdge); strokeL([[GEN.ent + 27, 772], [IW, 772]], 1.2, PR.roadEdge);
+  strokeL([[0, 786], [IW, 786]], 1, PR.bayLine, [10, 8]);
+  const gl = (t, gx, gy, size, col, halo, weight) => { x.font = `${weight || 900} ${size}px Montserrat, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    if (halo) { x.lineWidth = size*0.24; x.strokeStyle = halo; x.strokeText(t, gx, gy); } x.fillStyle = col; x.fillText(t, gx, gy); };
+  gl(GEN.wname, IW/2, 20, 12, '#3d6f8f', null, 800);
+  gl(GEN.street, IW/2 + (GEN.ent < IW/2 ? 200 : -200), 786, 9, '#3d4a55', PR.street, 800);
+  gl('ENTRANCE', GEN.ent + (GEN.ent < IW/2 ? 50 : -50), 758, 10, '#14171a', '#ffffff');   // beside the road, clear of the route line
+  const arr = (ax, ay, ang) => { x.save(); x.translate(ax, ay); x.rotate(ang); x.fillStyle = PR.roadEdge;
+    x.beginPath(); x.moveTo(7,0); x.lineTo(1.5,-4); x.lineTo(1.5,-1.6); x.lineTo(-7,-1.6); x.lineTo(-7,1.6); x.lineTo(1.5,1.6); x.lineTo(1.5,4); x.closePath(); x.fill(); x.restore(); };
+  arr(GEN.ent - 5, 732, -Math.PI/2); arr(GEN.ent + 5, 716, Math.PI/2);
   const at = (it, fn) => { x.save(); x.translate(PX(it.x), PY(it.z)); x.rotate((it.rot || 0)*Math.PI/180); fn(); x.restore(); };
   const pathPts = pts => { x.beginPath(); pts.forEach(([a,b],i) => i ? x.lineTo(a,b) : x.moveTo(a,b)); x.closePath(); };
   const byKind = k => items.filter(i => i.kind === k);
   const drawSite = it => at(it, () => {
     pathPts(sitePts(it).map(([a,b]) => [a/MPP, b/MPP]));
-    const fc = SITE_COL[it.ptype] || '#fffaf0';
-    x.fillStyle = (rSite && rSite.id === it.id) ? '#' + new THREE.Color(fc).multiplyScalar(0.62).getHexString() : fc;
-    x.fill(); x.lineWidth = 3; x.strokeStyle = RED; x.lineJoin = 'round'; x.stroke();
+    const fc = PRINT_SITE[it.ptype] || '#fffaf0', chosen = rSite && rSite.id === it.id;
+    x.fillStyle = chosen ? mix(fc, '#1f6fb5', 0.28) : fc;
+    x.fill(); x.lineWidth = chosen ? 3.4 : 1.6; x.strokeStyle = chosen ? '#1f6fb5' : PR.line; x.lineJoin = 'round'; x.stroke();
   });
   byKind('site').forEach(drawSite);
-  byKind('hedge').forEach(it => at(it, () => { x.fillStyle = '#4f8a34'; x.fillRect(-it.w/MPP/2, -it.d/MPP/2, it.w/MPP, it.d/MPP); }));
-  byKind('bay').forEach(it => at(it, () => {        // parking space: sealed, white lines on three sides, open at the road end
-    const w = it.w/MPP, d = it.d/MPP; x.fillStyle = ASPH; x.fillRect(-w/2, -d/2, w, d);
+  byKind('hedge').forEach(it => at(it, () => { const w = it.w/MPP, d = it.d/MPP; x.fillStyle = PR.canopyIn; x.fillRect(-w/2, -d/2, w, d); x.lineWidth = 0.9; x.strokeStyle = PR.treeEdge; x.strokeRect(-w/2, -d/2, w, d); }));
+  byKind('bay').forEach(it => at(it, () => {        // parking space: open at the road end
+    const w = it.w/MPP, d = it.d/MPP; x.fillStyle = PR.road; x.fillRect(-w/2, -d/2, w, d);
     x.beginPath(); x.moveTo(-w/2, d/2); x.lineTo(-w/2, -d/2); x.lineTo(w/2, -d/2); x.lineTo(w/2, d/2);
-    x.lineWidth = 0.9; x.strokeStyle = '#ffffff'; x.lineJoin = 'miter'; x.stroke();
+    x.lineWidth = 0.8; x.strokeStyle = PR.bayLine; x.lineJoin = 'miter'; x.stroke(); x.lineJoin = 'round';
   }));
-  byKind('bld').forEach(it => at(it, () => {
-    const w = it.w/MPP, d = it.d/MPP, col = new THREE.Color(it.roof || '#8d969f').multiplyScalar(BLD_SHADE);
-    x.fillStyle = '#' + col.getHexString(); x.fillRect(-w/2, -d/2, w, d);
-    x.fillStyle = 'rgba(0,0,0,0.14)';                               // two-tone roof, flat (no drop shadow)
-    if (w >= d) x.fillRect(-w/2, 0, w, d/2); else x.fillRect(0, -d/2, w/2, d);
-    x.lineWidth = 1.4; x.strokeStyle = '#56606a'; x.strokeRect(-w/2, -d/2, w, d);
+  byKind('bld').forEach(it => at(it, () => {        // buildings: light tint of their roof colour, crisp outline
+    const w = it.w/MPP, d = it.d/MPP; x.fillStyle = it.num ? PRINT_SITE.CAB : mix(it.roof || '#8d969f', '#ffffff', 0.58);   // numbered cabins match the legend x.fillRect(-w/2, -d/2, w, d);
+    x.fillStyle = 'rgba(43,58,68,0.08)'; if (w >= d) x.fillRect(-w/2, 0, w, d/2); else x.fillRect(0, -d/2, w/2, d);
+    x.lineWidth = 1.5; x.strokeStyle = PR.line; x.strokeRect(-w/2, -d/2, w, d);
   }));
-  byKind('power').forEach(it => { x.fillStyle = '#4a5560'; x.beginPath(); x.arc(PX(it.x), PY(it.z), 5, 0, Math.PI*2); x.fill(); x.fillStyle = '#ffd200'; x.beginPath(); x.arc(PX(it.x), PY(it.z), 2, 0, Math.PI*2); x.fill(); });
-  byKind('reel').forEach(it => { x.fillStyle = '#e3262b'; x.fillRect(PX(it.x)-8, PY(it.z)-8, 16, 16); x.lineWidth = 1; x.strokeStyle = '#7a1013'; x.strokeRect(PX(it.x)-8, PY(it.z)-8, 16, 16); });
-  byKind('tank').forEach(it => { x.beginPath(); x.arc(PX(it.x), PY(it.z), it.r/MPP, 0, Math.PI*2); x.fillStyle = '#c9d0d6'; x.fill(); x.lineWidth = 1.4; x.strokeStyle = '#56606a'; x.stroke(); });
-  byKind('tree').forEach(it => {
+  byKind('power').forEach(it => { x.fillStyle = '#ffffff'; x.beginPath(); x.arc(PX(it.x), PY(it.z), 4.5, 0, Math.PI*2); x.fill(); x.lineWidth = 1.2; x.strokeStyle = PR.line; x.stroke(); x.fillStyle = '#e0a800'; x.beginPath(); x.arc(PX(it.x), PY(it.z), 2, 0, Math.PI*2); x.fill(); });
+  byKind('reel').forEach(it => { x.fillStyle = '#e3262b'; x.fillRect(PX(it.x)-7, PY(it.z)-7, 14, 14); x.lineWidth = 1.2; x.strokeStyle = PR.line; x.strokeRect(PX(it.x)-7, PY(it.z)-7, 14, 14); });
+  byKind('tank').forEach(it => { x.beginPath(); x.arc(PX(it.x), PY(it.z), it.r/MPP, 0, Math.PI*2); x.fillStyle = '#e8ecef'; x.fill(); x.lineWidth = 1.2; x.strokeStyle = PR.line; x.stroke(); });
+  byKind('tree').forEach(it => {   // outlined, hand-drawn style canopies: dark outline, layered pastel fills, a few leaf strokes
     let seed = hash(it.id); const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
-    const r = it.r/MPP, cx = PX(it.x), cy = PY(it.z), n = Math.max(3, Math.round(r/12));
-    const cols = leafCols, base = cols[Math.floor(rnd()*cols.length)];
-    x.fillStyle = '#356f2a';
-    for (let i = 0; i < n; i++) { const a = Math.PI*2*i/n + rnd(); x.beginPath(); x.arc(cx+Math.cos(a)*r*.42, cy+Math.sin(a)*r*.42, r*.6, 0, Math.PI*2); x.fill(); }
-    x.fillStyle = base;
-    for (let i = 0; i < n; i++) { const a = Math.PI*2*i/n + .5; x.beginPath(); x.arc(cx-r*.1+Math.cos(a)*r*.3, cy-r*.1+Math.sin(a)*r*.3, r*.42, 0, Math.PI*2); x.fill(); }
-    x.fillStyle = 'rgba(255,255,255,0.18)'; x.beginPath(); x.arc(cx-r*.25, cy-r*.28, r*.22, 0, Math.PI*2); x.fill();
+    const r = it.r/MPP, cx = PX(it.x), cy = PY(it.z), n = Math.max(4, Math.round(r/10)), lobes = [];
+    for (let i = 0; i < n; i++) { const a = Math.PI*2*i/n + rnd()*0.6; lobes.push([cx + Math.cos(a)*r*.45, cy + Math.sin(a)*r*.45, r*(.5 + rnd()*.12)]); }
+    lobes.push([cx, cy, r*.5]);
+    const blob = () => { x.beginPath(); lobes.forEach(([lx0, ly0, lr]) => { x.moveTo(lx0 + lr, ly0); x.arc(lx0, ly0, lr, 0, Math.PI*2); }); };
+    blob(); x.lineWidth = 2.4; x.strokeStyle = PR.treeEdge; x.stroke();     // outline of the whole cluster
+    blob(); x.fillStyle = PR.canopy[Math.floor(rnd()*PR.canopy.length)]; x.fill();
+    x.fillStyle = PR.canopyIn; for (let i = 0; i < Math.min(3, n); i++) { const a = rnd()*Math.PI*2; x.beginPath(); x.arc(cx + Math.cos(a)*r*.25 + r*.08, cy + Math.sin(a)*r*.25 + r*.08, r*.24, 0, Math.PI*2); x.fill(); }
+    x.strokeStyle = PR.leaf; x.lineWidth = 0.7;
+    for (let i = 0; i < n + 2; i++) { const a = rnd()*Math.PI*2, d = rnd()*r*.6, lx0 = cx + Math.cos(a)*d, ly0 = cy + Math.sin(a)*d, rr = r*.12 + rnd()*r*.06;
+      x.beginPath(); x.arc(lx0, ly0, rr, Math.PI*1.05, Math.PI*1.75); x.stroke(); }
   });
   // directions shown on screen are printed too: the route from the entrance to the chosen site
   if (rPts && rPts.length > 1) {
     x.lineCap = x.lineJoin = 'round';
     const trace = () => { x.beginPath(); rPts.forEach(([wx, wz], i) => i ? x.lineTo(PX(wx), PY(wz)) : x.moveTo(PX(wx), PY(wz))); };
-    trace(); x.lineWidth = 12; x.strokeStyle = '#ffffff'; x.stroke();
-    trace(); x.lineWidth = 8; x.strokeStyle = '#1f6fb5'; x.stroke();
+    trace(); x.lineWidth = 11; x.strokeStyle = '#ffffff'; x.stroke();
+    trace(); x.lineWidth = 6.5; x.strokeStyle = '#1f6fb5'; x.stroke();
+    { // white chevrons every ~45 px pointing the way
+      const pts = rPts.map(([wx, wz]) => [PX(wx), PY(wz)]); let carry = 25;
+      for (let i = 1; i < pts.length; i++) { const [ax0, ay0] = pts[i-1], [bx0, by0] = pts[i], seg = Math.hypot(bx0 - ax0, by0 - ay0), ang = Math.atan2(by0 - ay0, bx0 - ax0);
+        let t = carry; while (t < seg) { const cx0 = ax0 + (bx0 - ax0)*t/seg, cy0 = ay0 + (by0 - ay0)*t/seg;
+          x.save(); x.translate(cx0, cy0); x.rotate(ang); x.beginPath(); x.moveTo(-1.6, -2.2); x.lineTo(1.4, 0); x.lineTo(-1.6, 2.2); x.lineWidth = 1.3; x.strokeStyle = '#ffffff'; x.stroke(); x.restore(); t += 45; }
+        carry = t - seg; }
+    }
     const [wx0, wz0] = rPts[0]; x.beginPath(); x.arc(PX(wx0), PY(wz0), 7, 0, Math.PI * 2); x.fillStyle = '#ffffff'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#1f6fb5'; x.stroke();
+    x.beginPath(); x.arc(PX(wx0), PY(wz0), 2.6, 0, Math.PI * 2); x.fillStyle = '#1f6fb5'; x.fill();
     if (rSite) drawSite(rSite);   // the chosen site sits on top, so the line stops at its edge
   }
   x.restore();
@@ -874,6 +951,7 @@ function flatMapCanvas() {
     const total = bw + gap + tw, left = px - total/2;
     x.fillStyle = 'rgba(255,255,255,0.94)'; x.beginPath();
     x.roundRect ? x.roundRect(left - size*0.4, py - size*0.85, total + size*0.8, size*1.7, size*0.4) : x.rect(left - size*0.4, py - size*0.85, total + size*0.8, size*1.7); x.fill();
+    x.lineWidth = Math.max(2, size*0.08); x.strokeStyle = '#2b3a44'; x.stroke();
     if (badge && square) {
       x.fillStyle = '#fffaf0'; x.fillRect(left, py - size*0.6, bw, size*1.2);
       x.lineWidth = size*0.12; x.strokeStyle = RED; x.strokeRect(left, py - size*0.6, bw, size*1.2);
@@ -927,25 +1005,28 @@ function flatMapCanvas() {
     x.beginPath(); x.arc(px, py, 16, 0, Math.PI*2); x.fillStyle = RED; x.fill(); x.lineWidth = 5; x.stroke();
   });
   // frame, title band
-  x.lineWidth = 8; x.strokeStyle = SC.band; x.strokeRect(OX - 4, OY - 4, IW*K + 8, IH*K + 8);
-  x.fillStyle = SC.band; x.fillRect(0, 0, W, 214);
+  const BAND = mix(SC.band, '#ffffff', 0.24), BSUB = '#eef3f7';   // medium-toned header, never pitch dark
+  x.lineWidth = 4; x.strokeStyle = PR.line; x.strokeRect(OX - 2, OY - 2, IW*K + 4, IH*K + 4);
+  x.fillStyle = BAND; x.fillRect(0, 0, W, 214);
   text("BLUEGUM REACH TOURIST PARK", 90, 86, 76, '#fff', null, 900, 'left');
-  text("Settlers Way  \u00b7  sample park, randomly generated", 92, 160, 36, SC.sub, null, 600, 'left');
+  text("Settlers Way  \u00b7  sample park, randomly generated", 92, 160, 36, BSUB, null, 600, 'left');
   if (rSite && rPts) {   // directions on the print: say where they lead
     const dx = W - 300 - 25/MPP*K - 90;     // just left of the scale bar and north arrow
     text('DIRECTIONS TO ' + (rSite.ptype === 'CAB' ? 'CABIN ' : 'SITE ') + rSite.num, dx, 86, 58, '#fff', null, 900, 'right');
-    text('Follow the blue line from the entrance', dx, 160, 34, SC.sub, null, 600, 'right');
+    text('Follow the blue line from the entrance', dx, 160, 34, BSUB, null, 600, 'right');
   }
   // legend
-  const lx = OX + IW*K + 70, ly = OY, lw = W - lx - 70, rows = [['sq','#f3d9b1','WATERFRONT CABIN'],['sq','#9fd3f0','DT = DRIVE-THROUGH SITE'],['sq','#f6c454','P = POWERED SITE'],['sq','#b9e3a0','UP = UNPOWERED SITE'],['sq','#e3262b','FIRE HOSE REEL'],['sq','#3fb2e0','SWIMMING POOL'],['sq','#97c964','PARK & PLAYGROUND'],['sq','#bdbab2','ROAD']];
+  const lx = OX + IW*K + 70, ly = OY, lw = W - lx - 70, rows = [['sq',PRINT_SITE.CAB,'WATERFRONT CABIN'],['sq',PRINT_SITE.DT,'DT = DRIVE-THROUGH SITE'],['sq',PRINT_SITE.P,'P = POWERED SITE'],['sq',PRINT_SITE.UP,'UP = UNPOWERED SITE'],['sq','#e3262b','FIRE HOSE REEL'],['sq',PR.pool,'SWIMMING POOL'],['sq',PR.park,'PARK & PLAYGROUND'],['sq',PR.road,'ROAD'],['tree',PR.canopy[0],'TREES'],['route','#1f6fb5','ROUTE TO YOUR SITE']];
   const lh = 96 + rows.length*58;
   x.fillStyle = 'rgba(255,255,255,0.96)'; x.beginPath(); x.roundRect ? x.roundRect(lx, ly, lw, lh, 16) : x.rect(lx, ly, lw, lh); x.fill();
-  x.lineWidth = 2; x.strokeStyle = '#c9d0c3'; x.stroke();
+  x.lineWidth = 2.4; x.strokeStyle = PR.line; x.stroke();
   text('LEGEND', lx + 30, ly + 50, 36, INK, null, 900, 'left');
   rows.forEach(([k, v, t], i) => {
     const yy = ly + 112 + i*58, xx = lx + 62;
     if (k === 'dot') { x.fillStyle = v; x.beginPath(); x.arc(xx, yy, 14, 0, Math.PI*2); x.fill(); x.fillStyle = '#ffd200'; x.beginPath(); x.arc(xx, yy, 5, 0, Math.PI*2); x.fill(); text(t, xx + 44, yy + 2, 26, INK, null, 800, 'left'); }
-    else if (k === 'sq') { x.fillStyle = v; x.fillRect(xx - 20, yy - 20, 40, 40); x.lineWidth = 2; x.strokeStyle = 'rgba(0,0,0,.4)'; x.strokeRect(xx - 20, yy - 20, 40, 40); text(t, xx + 44, yy + 2, 30, INK, null, 800, 'left'); }
+    else if (k === 'sq') { x.fillStyle = v; x.fillRect(xx - 20, yy - 20, 40, 40); x.lineWidth = 2.2; x.strokeStyle = PR.line; x.strokeRect(xx - 20, yy - 20, 40, 40); text(t, xx + 44, yy + 2, 30, INK, null, 800, 'left'); }
+    else if (k === 'tree') { x.beginPath(); [[-8,-6,13],[9,-5,12],[0,8,13]].forEach(([a,b,r]) => { x.moveTo(xx + a + r, yy + b); x.arc(xx + a, yy + b, r, 0, Math.PI*2); }); x.lineWidth = 4; x.strokeStyle = PR.treeEdge; x.stroke(); x.fillStyle = v; x.fill(); text(t, xx + 44, yy + 2, 30, INK, null, 800, 'left'); }
+    else if (k === 'route') { x.lineCap = 'round'; x.beginPath(); x.moveTo(xx - 22, yy); x.lineTo(xx + 22, yy); x.lineWidth = 16; x.strokeStyle = '#ffffff'; x.stroke(); x.lineWidth = 10; x.strokeStyle = v; x.stroke(); text(t, xx + 44, yy + 2, 30, INK, null, 800, 'left'); }
     else { text(v, xx - 20, yy + 2, 32, INK, null, 900, 'left'); text(t, xx + 44, yy + 2, 30, INK, null, 700, 'left'); }
   });
   { // speed limit, once, below the legend (replaces the signs that were on the roads)

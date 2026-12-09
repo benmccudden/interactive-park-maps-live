@@ -87,7 +87,7 @@ $h = $l
 $h = Swap $h '</style>' "header,footer,#legend,#compass,#controls,#note,#edbar,#det,#sitepop,#paint,#schemes{display:none!important}`n#stage canvas{cursor:default}`n</style>"
 $h = Swap $h 'scene.background.set(SC.sky);' "scene.background.set('#ffffff');   /* hero: same white as the home page behind it */"
 $h = Swap $h 'controls.autoRotate = true;   // open in the 3D view, slowly spinning' "controls.autoRotate = true;   // hero: always slowly spinning`ncontrols.enabled = false; controls.autoRotateSpeed = 0.6;"
-$h = Swap $h '  if (parent === window) return;' "  if (parent === window) return;`n  // hero copy: display only, no Print; it only sends the home page its A4 preview image`n  try { parent.postMessage({type: 'campatlas-a4', src: flatMapCanvas().toDataURL('image/jpeg', 0.88)}, '*'); } catch (_) {}`n  return;"
+$h = Swap $h '  if (parent === window) return;' "  if (parent === window) return;`n  // hero copy: display only, no Print; it only sends the home page its 2D map, print and screen views`n  try { parent.postMessage({type: 'campatlas-a4', src: flatMapCanvas().toDataURL('image/jpeg', 0.88), screen: flatMapCanvas('screen').toDataURL('image/jpeg', 0.88)}, '*'); } catch (_) {}`n  return;"
 $h = Swap $h '<title>Bluegum Reach Tourist Park 3D</title>' '<title>Bluegum Reach Tourist Park 3D (hero)</title>'
 [IO.File]::WriteAllText("$here\bluegum-hero.html", $h, $utf8)
 'built bluegum-3d.html and bluegum-hero.html from one source'

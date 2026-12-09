@@ -790,7 +790,10 @@ function exportHtml(preview = null) {
 }
 
 // print: a flat, shadow-free A4 map (2480 x 3508 px = A4 portrait at 300 dpi) saved as a PDF to print
-function flatMapCanvas() {
+// The 2D map comes in two views. 'print' (the default, used for the A4 PDF) uses the print-friendly colours;
+// 'screen' is the same map in brighter colours for websites and booking pages.
+function flatMapCanvas(view = 'print') {
+  const SCREEN = view === 'screen';
   const W = 3508, H = 2480, K = 2.66, OX = 90, OY = 236, INK = '#1d2a33';
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
@@ -806,10 +809,13 @@ function flatMapCanvas() {
   // The printed / 2D map uses the 7/10 print-friendly style (Interactive Park Maps restructure plan): light pastel washes,
   // white roads, outlined trees, soft site tints and crisp dark linework, so it looks good on screen and prints on an
   // office printer without heavy ink. The 3D scene keeps its own richer colours.
-  const PR = {grass: '#dcedc6', stripe: '#d4e8bb', water: '#bcdff3', waterEdge: '#3f86b5', bank: '#efe2bd', road: '#ffffff', roadEdge: '#5e6b75', bayLine: '#9aa5ad',
+  const PR = SCREEN ? {grass: '#a6d477', stripe: '#9dcd6c', water: '#5cb0e2', waterEdge: '#2a77ad', bank: '#ecd9a0', road: '#f8f8f5', roadEdge: '#4b5862', bayLine: '#9aa5ad',
+    apron: '#e6e2d8', path: '#f3e6c6', pathEdge: '#bea870', park: '#8bce5b', parkEdge: '#3b7522', play: '#ffbf5c', playEdge: '#a8641a', deck: '#efe4cc', pool: '#36b4ef',
+    line: '#1f2b33', street: '#cdd2d7', canopy: ['#5aab3c', '#4c9e33', '#67b746'], canopyIn: '#7cc756', treeEdge: '#1d4417', leaf: '#a6dc80', fence: '#5b6872'}
+  : {grass: '#dcedc6', stripe: '#d4e8bb', water: '#bcdff3', waterEdge: '#3f86b5', bank: '#efe2bd', road: '#ffffff', roadEdge: '#5e6b75', bayLine: '#9aa5ad',
     apron: '#efece4', path: '#f7efdb', pathEdge: '#c9b98f', park: '#c5e4a6', parkEdge: '#4f8a32', play: '#fdd496', playEdge: '#b9782f', deck: '#f3ecdc', pool: '#a6dbf4',
     line: '#26343e', street: '#e3e6e9', canopy: ['#b6dc96', '#a9d487', '#c2e3a5'], canopyIn: '#94c672', treeEdge: '#2b5124', leaf: '#4a8636', fence: '#75818a'};
-  const PRINT_SITE = {P: '#fdd49c', UP: '#c9eab2', DT: '#bcdff7', CAB: '#f9c2b4'};
+  const PRINT_SITE = SCREEN ? {P: '#ffc457', UP: '#a4dc80', DT: '#88caf4', CAB: '#ff9e88'} : {P: '#fdd49c', UP: '#c9eab2', DT: '#bcdff7', CAB: '#f9c2b4'};
   const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
   x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
   // map frame
@@ -870,7 +876,7 @@ function flatMapCanvas() {
   strokeL([[0, 786], [IW, 786]], 1, PR.bayLine, [10, 8]);
   const gl = (t, gx, gy, size, col, halo, weight) => { x.font = `${weight || 900} ${size}px Montserrat, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
     if (halo) { x.lineWidth = size*0.24; x.strokeStyle = halo; x.strokeText(t, gx, gy); } x.fillStyle = col; x.fillText(t, gx, gy); };
-  gl(GEN.wname, IW/2, 20, 12, '#3d6f8f', null, 800);
+  gl(GEN.wname, IW/2, 20, 12, SCREEN ? '#ffffff' : '#3d6f8f', null, 800);
   gl(GEN.street, IW/2 + (GEN.ent < IW/2 ? 200 : -200), 786, 9, '#3d4a55', PR.street, 800);
   gl('ENTRANCE', GEN.ent + (GEN.ent < IW/2 ? 50 : -50), 758, 10, '#14171a', '#ffffff');   // beside the road, clear of the route line
   const arr = (ax, ay, ang) => { x.save(); x.translate(ax, ay); x.rotate(ang); x.fillStyle = PR.roadEdge;
@@ -1018,7 +1024,7 @@ function flatMapCanvas() {
     x.beginPath(); x.arc(px, py, 16, 0, Math.PI*2); x.fillStyle = RED; x.fill(); x.lineWidth = 5; x.stroke();
   });
   // frame, title band
-  const BAND = mix(SC.band, '#ffffff', 0.18), BSUB = '#eef3f7';   // medium-toned header, never pitch dark
+  const BAND = SCREEN ? SC.band : mix(SC.band, '#ffffff', 0.18), BSUB = '#eef3f7';   // medium-toned header, never pitch dark
   x.lineWidth = 4; x.strokeStyle = PR.line; x.strokeRect(OX - 2, OY - 2, IW*K + 4, IH*K + 4);
   x.fillStyle = BAND; x.fillRect(0, 0, W, 214);
   text("BLUEGUM REACH TOURIST PARK", 90, 86, 76, '#fff', null, 900, 'left');

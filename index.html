@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Interactive Park Maps</title>
-<meta name="claude:search" content="Sales website for Interactive Park Maps: to-scale 2D interactive maps of caravan and tourist parks that print cleanly, carry the park's own logo and colours, and work inside Booky bookings software, with 3D maps as an optional upgrade. Visitors read how it works and fill in an order form with address lookup and a choice of full package or map and legend only. White page with navy text and ocean-blue buttons.">
+<meta name="claude:search" content="Sales website for Interactive Park Maps: to-scale 2D interactive maps of caravan and tourist parks in a bright screen view and a print-friendly print view, compared side by side at the top of the page, carry the park's own logo and colours, and work inside Booky bookings software, with 3D maps as an optional upgrade. Visitors read how it works and fill in an order form with address lookup and a choice of full package or map and legend only. White page with navy text and ocean-blue buttons.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -47,6 +47,20 @@ h3{margin:0;font-size:20px;font-weight:800;letter-spacing:-.015em}
 .sheet{background:#fff;border-radius:8px;box-shadow:0 1px 2px rgba(20,48,74,.06),0 12px 32px rgba(20,48,74,.1);overflow:hidden}
 .sheet img{display:block;width:100%;height:auto}
 .heromap p{margin:10px 0 0;text-align:center;font-size:12px;color:var(--muted)}
+/* hero: screen view and print view of the same map, split by a divider you can drag */
+.compare{position:relative;aspect-ratio:3508/2480;background:#fff;user-select:none;touch-action:pan-y}
+.compare img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.compare .scr{clip-path:inset(0 calc(100% - var(--at,50%)) 0 0)}
+.compare .div{position:absolute;top:0;bottom:0;left:var(--at,50%);width:0;pointer-events:none}
+.compare .div::before{content:"";position:absolute;top:0;bottom:0;left:-1.5px;width:3px;background:#fff;box-shadow:0 0 0 1px rgba(20,48,74,.35)}
+.compare .knob{position:absolute;top:50%;left:0;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(20,48,74,.3);display:flex;align-items:center;justify-content:center;color:var(--blue)}
+.compare .knob svg{width:26px;height:26px}
+.compare .tag{position:absolute;bottom:14px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;background:rgba(255,255,255,.95);color:var(--ink);box-shadow:0 1px 4px rgba(20,48,74,.2);pointer-events:none;transition:opacity .2s}
+.compare .tag.l{left:14px}.compare .tag.r{right:14px}
+.compare input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.compare:has(input:focus-visible) .knob{outline:3px solid #ff7a59;outline-offset:2px}
+.views{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 32px;font-size:15px;line-height:1.5;color:var(--body)}
+.views b{color:var(--ink)}
 /* benefits */
 .benefits{padding:56px 24px 80px}
 .benefits .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:36px}
@@ -170,13 +184,20 @@ footer a{color:#fff}
 <main>
 <section class="hero">
   <h1>To-scale park maps for <span>Aussie caravan parks.</span></h1>
-  <p>An interactive 2D map of your park, drawn to scale from your real layout, in your own colours and logo. It prints cleanly on the office printer and works inside Booky.</p>
+  <p>An interactive 2D map of your park, drawn to scale from your real layout, in your own colours and logo. You get two views of it: a bright one for screens and a print-friendly one for paper.</p>
   <div class="cta"><a class="btn" href="#order">Order your park map</a><a class="btn line" href="how-it-works.html">How it works</a></div>
 </section>
 
 <section class="heromap">
-  <div class="sheet"><img id="a4img" src="assets/a4map.jpg" alt="2D site map of Bluegum Reach Tourist Park with a blue route from the entrance to Cabin 3" width="1043" height="742"></div>
-  <p>Bluegum Reach Tourist Park, an example park (not a real place)</p>
+  <div class="sheet compare" id="compare" style="--at:50%">
+    <img class="prt" id="img-print" src="assets/map-print.jpg" alt="Print view of the Bluegum Reach Tourist Park map: light colours and crisp outlines for the office printer" width="1600" height="1131">
+    <img class="scr" id="img-screen" src="assets/map-screen.jpg" alt="Screen view of the same map in bright colours, for websites and booking pages" width="1600" height="1131">
+    <div class="div" aria-hidden="true"><span class="knob"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6-6 6 6 6M15 6l6 6-6 6"/></svg></span></div>
+    <span class="tag l" id="tag-l">Screen view</span><span class="tag r" id="tag-r">Print view</span>
+    <input type="range" id="split" min="0" max="100" value="50" aria-label="Drag to compare the screen view (left) and print view (right)">
+  </div>
+  <p>Bluegum Reach Tourist Park, an example park (not a real place). Drag the handle to compare.</p>
+  <div class="wrap views"><div><b>Screen view.</b> Bright colours for your website, booking page and Booky, where they look their best.</div><div><b>Print view.</b> Light, print-friendly colours for check-in printouts and the noticeboard, without emptying the toner.</div></div>
 </section>
 
 <section class="benefits wrap">
@@ -190,8 +211,8 @@ footer a{color:#fff}
 <section id="print" class="band">
   <div class="wrap split">
     <div>
-      <h2>Made to print well, without emptying the toner</h2>
-      <p class="intro">Every map uses our print-friendly style: bright enough to look great on screen, light enough to print on an ordinary office printer.</p>
+      <h2>A print view made for the office printer</h2>
+      <p class="intro">Your screen view stays bright. For paper, every map also comes as a print view in our print-friendly style, light enough to print on an ordinary office printer.</p>
       <div class="swatches">
         <div class="sw"><i style="background:#e4f0d8"></i><div><b>Light grass wash</b><span>Pale green grounds and white roads instead of heavy dark fills.</span></div></div>
         <div class="sw"><i style="background:#cfe3bf"></i><div><b>Outlined trees</b><span>Hand-drawn style canopies with crisp outlines, never dark ink blobs.</span></div></div>
@@ -203,7 +224,7 @@ footer a{color:#fff}
       <h3>Ink coverage on an A4 page</h3>
       <div class="meter">
         <div>Dark, solid style<s><u style="width:85%"></u></s><em>High</em></div>
-        <div>Our style<s><u style="width:45%"></u></s><em>Medium</em></div>
+        <div>Print view<s><u style="width:45%"></u></s><em>Medium</em></div>
       </div>
       <p>A rough guide only: dark solid fills soak a page, while light washes with dark outlines use far less while staying sharp. Each map also has a legend, scale bar, north arrow, and your speed limit and safety notes.</p>
     </div>
@@ -265,13 +286,13 @@ footer a{color:#fff}
       <div class="card">
         <span class="tag">Most popular</span><h3>Full Package</h3>
         <p class="s">Your map set into our complete page design, ready to use as is.</p>
-        <ul><li>Interactive 2D map for your website and booking page</li><li>Header with your logo, legend, scale bar and north arrow</li><li>Print-ready A4 PDF for check-in and the noticeboard</li><li>Works in Booky</li></ul>
+        <ul><li>Interactive 2D map, screen view, for your website and booking page</li><li>Header with your logo, legend, scale bar and north arrow</li><li>Print view as an A4 PDF for check-in and the noticeboard</li><li>Works in Booky</li></ul>
         <div class="q">Quoted per park<span>Sent before we start</span></div>
       </div>
       <div class="card alt">
         <span class="tag">Lower price</span><h3>Map + Legend Only</h3>
         <p class="s">Just the map and its legend, to drop into your own page templates, brochures or signs.</p>
-        <ul><li>The same to-scale 2D map and legend</li><li>No surrounding page layout</li><li>Files ready for your designer or website</li><li>Works in Booky</li></ul>
+        <ul><li>The same to-scale 2D map and legend, in screen and print views</li><li>No surrounding page layout</li><li>Files ready for your designer or website</li><li>Works in Booky</li></ul>
         <div class="q">Quoted per park<span>Less than the Full Package</span></div>
       </div>
     </div>
@@ -306,7 +327,7 @@ footer a{color:#fff}
       <div class="f" role="radiogroup" aria-labelledby="fmt-l">
         <span class="l" id="fmt-l">How would you like it delivered?</span>
         <div class="choose">
-          <label><input type="radio" name="fmt" id="fmt-full" value="Full Package" checked><div><b>Full Package</b><span>Map in our complete page design, with header, logo and A4 print.</span></div></label>
+          <label><input type="radio" name="fmt" id="fmt-full" value="Full Package" checked><div><b>Full Package</b><span>Map in our complete page design, with header, logo, and screen and print views.</span></div></label>
           <label><input type="radio" name="fmt" id="fmt-map" value="Map + Legend Only"><div><b>Map + Legend Only</b><span>Just the map and legend for your own templates. Lower price.</span></div></label>
         </div>
       </div>
@@ -354,13 +375,35 @@ footer a{color:#fff}
 <script>
 {
 // the 3D map also draws the A4 page, so the 2D picture at the top always matches the current map
-const hero = document.querySelector('.three iframe'), a4 = document.getElementById('a4img');
+const hero = document.querySelector('.three iframe'), imgPrint = document.getElementById('img-print'), imgScreen = document.getElementById('img-screen');
+const swapIn = (el, src) => { if (typeof src !== 'string' || src.indexOf('data:image/jpeg;base64,') !== 0) return; const img = new Image(); img.onload = function () { el.src = img.src; }; img.src = src; };
 addEventListener('message', function (e) {
-  if (!hero || e.source !== hero.contentWindow || !e.data) return;
-  if (e.data.type === 'campatlas-a4' && typeof e.data.src === 'string' && e.data.src.indexOf('data:image/jpeg;base64,') === 0) {
-    const img = new Image(); img.onload = function () { a4.src = img.src; }; img.src = e.data.src;
-  }
+  if (!hero || e.source !== hero.contentWindow || !e.data || e.data.type !== 'campatlas-a4') return;
+  swapIn(imgPrint, e.data.src); swapIn(imgScreen, e.data.screen);
 });
+
+// hero comparison: drag (or use arrow keys) to move the divider; on load it sweeps across once to show both views
+const cmp = document.getElementById('compare'), split = document.getElementById('split'), tagL = document.getElementById('tag-l'), tagR = document.getElementById('tag-r');
+let sweeping = 0;
+const setAt = v => { cmp.style.setProperty('--at', v + '%'); split.value = Math.round(v); tagL.style.opacity = v < 14 ? 0 : 1; tagR.style.opacity = v > 86 ? 0 : 1; };
+split.addEventListener('input', function () { cancelAnimationFrame(sweeping); sweeping = 0; setAt(+split.value); });
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!reduce) {
+  // 50 -> 82 -> 18 -> 50, eased, after a short pause
+  const keys = [[0, 50], [900, 82], [2300, 18], [3300, 50]], ease = t => t < .5 ? 2*t*t : 1 - (-2*t + 2)**2/2;
+  let t0 = 0;
+  const step = now => {
+    if (!t0) t0 = now;
+    const t = now - t0 - 700;
+    if (t < 0) { sweeping = requestAnimationFrame(step); return; }
+    let k = 1; while (k < keys.length - 1 && t > keys[k][0]) k++;
+    const [ta, va] = keys[k-1], [tb, vb] = keys[k], f = Math.min(1, Math.max(0, (t - ta)/(tb - ta)));
+    setAt(va + (vb - va)*ease(f));
+    if (t < keys[keys.length-1][0]) sweeping = requestAnimationFrame(step); else sweeping = 0;
+  };
+  const start = () => { if (!sweeping) sweeping = requestAnimationFrame(step); };
+  if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); start(); } }, {threshold: .4}); io.observe(cmp); } else start();
+}
 
 const $ = id => document.getElementById(id);
 

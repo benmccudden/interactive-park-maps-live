@@ -814,10 +814,10 @@ function flatMapCanvas() {
   // The printed / 2D map uses the 7/10 print-friendly style (Interactive Park Maps restructure plan): light pastel washes,
   // white roads, outlined trees, soft site tints and crisp dark linework, so it looks good on screen and prints on an
   // office printer without heavy ink. The 3D scene keeps its own richer colours.
-  const PR = {grass: '#e7f1dc', stripe: '#e1edd4', water: '#d4e8f4', waterEdge: '#5f93b5', bank: '#efe7cf', road: '#ffffff', roadEdge: '#6b7780', bayLine: '#a3adb5',
-    apron: '#f1efe9', path: '#f8f3e7', pathEdge: '#c9bfa6', park: '#d6eac4', parkEdge: '#5c8445', play: '#fbe3c0', playEdge: '#a8743c', deck: '#f4f0e6', pool: '#c4e6f5',
-    line: '#2b3a44', street: '#e6e8ea', canopy: ['#cfe3bf', '#c6deb3', '#d8e9c9'], canopyIn: '#b7d49f', treeEdge: '#34502c', leaf: '#6f9a5a', fence: '#7d8891'};
-  const PRINT_SITE = {P: '#fbe3c4', UP: '#dcefd0', DT: '#d3e7f6', CAB: '#f7d5cc'};
+  const PR = {grass: '#dcedc6', stripe: '#d4e8bb', water: '#bcdff3', waterEdge: '#3f86b5', bank: '#efe2bd', road: '#ffffff', roadEdge: '#5e6b75', bayLine: '#9aa5ad',
+    apron: '#efece4', path: '#f7efdb', pathEdge: '#c9b98f', park: '#c5e4a6', parkEdge: '#4f8a32', play: '#fdd496', playEdge: '#b9782f', deck: '#f3ecdc', pool: '#a6dbf4',
+    line: '#26343e', street: '#e3e6e9', canopy: ['#b6dc96', '#a9d487', '#c2e3a5'], canopyIn: '#94c672', treeEdge: '#2b5124', leaf: '#4a8636', fence: '#75818a'};
+  const PRINT_SITE = {P: '#fdd49c', UP: '#c9eab2', DT: '#bcdff7', CAB: '#f9c2b4'};
   const mix = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
   x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
   // map frame
@@ -886,7 +886,9 @@ function flatMapCanvas() {
   arr(GEN.ent - 5, 732, -Math.PI/2); arr(GEN.ent + 5, 716, Math.PI/2);
   const at = (it, fn) => { x.save(); x.translate(PX(it.x), PY(it.z)); x.rotate((it.rot || 0)*Math.PI/180); fn(); x.restore(); };
   const pathPts = pts => { x.beginPath(); pts.forEach(([a,b],i) => i ? x.lineTo(a,b) : x.moveTo(a,b)); x.closePath(); };
-  const byKind = k => items.filter(i => i.kind === k);
+  const byKind0 = k => items.filter(i => i.kind === k);
+  const cabinParts = new Set(byKind0('site').filter(i => i.ptype === 'CAB').flatMap(i => [i.cabin, i.bay]).filter(Boolean));   // a cabin prints as its coloured plot only
+  const byKind = k => byKind0(k).filter(i => !cabinParts.has(i.id));
   const drawSite = it => at(it, () => {
     pathPts(sitePts(it).map(([a,b]) => [a/MPP, b/MPP]));
     const fc = PRINT_SITE[it.ptype] || '#fffaf0', chosen = rSite && rSite.id === it.id;
@@ -901,7 +903,7 @@ function flatMapCanvas() {
     x.lineWidth = 0.8; x.strokeStyle = PR.bayLine; x.lineJoin = 'miter'; x.stroke(); x.lineJoin = 'round';
   }));
   byKind('bld').forEach(it => at(it, () => {        // buildings: light tint of their roof colour, crisp outline
-    const w = it.w/MPP, d = it.d/MPP; x.fillStyle = it.num ? PRINT_SITE.CAB : mix(it.roof || '#8d969f', '#ffffff', 0.58);   // numbered cabins match the legend x.fillRect(-w/2, -d/2, w, d);
+    const w = it.w/MPP, d = it.d/MPP; x.fillStyle = it.num ? PRINT_SITE.CAB : mix(it.roof || '#8d969f', '#ffffff', 0.42);   // numbered cabins match the legend x.fillRect(-w/2, -d/2, w, d);
     x.fillStyle = 'rgba(43,58,68,0.08)'; if (w >= d) x.fillRect(-w/2, 0, w, d/2); else x.fillRect(0, -d/2, w/2, d);
     x.lineWidth = 1.5; x.strokeStyle = PR.line; x.strokeRect(-w/2, -d/2, w, d);
   }));
@@ -968,7 +970,26 @@ function flatMapCanvas() {
   const labelSize = (t, size, badge, square) => { x.font = `900 ${size}px Montserrat, sans-serif`;
     const bw = badge ? (square ? size*1.9 : size*1.3) : 0, gap = badge ? size*0.35 : 0;
     return {w: bw + gap + x.measureText(t).width + size*0.8, h: size*1.7}; };
+  const MIN_PRINT = 26;   // page px; smaller text is hard to read on A4, so those labels print as a larger icon only
+  const ICON_R = 27;
+  const usedIcons = new Map();   // badge -> {col, names}: every icon on the map gets a legend row
+  const noteIcon = (badge, col, name) => { if (!badge) return; const u = usedIcons.get(badge) || {col, names: []}; if (name && !u.names.includes(name)) u.names.push(name); usedIcons.set(badge, u); };
+  const iconOnly = (px, py, badge, bcol) => {
+    x.beginPath(); x.arc(px, py, ICON_R + 5, 0, Math.PI*2); x.fillStyle = '#ffffff'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = '#26343e'; x.stroke();
+    drawBadge(x, badge, bcol, px, py, ICON_R);
+  };
   function placeLabel(t, px, py, size, badge, bcol, square) {
+    noteIcon(square ? null : badge, bcol, t);
+    if (badge && !square && size < MIN_PRINT) {
+      const R = ICON_R + 7, tries = [[0, 0]];
+      for (let r = 1; r <= 10; r++) for (const [dx, dy] of [[0,-1],[0,1],[1,0],[-1,0],[1,-1],[-1,-1],[1,1],[-1,1]]) tries.push([dx*r*R*0.7, dy*r*R*0.7]);
+      for (const [dx, dy] of tries) {
+        const cx = px + dx, cy = py + dy, b = {x0: cx - R, x1: cx + R, y0: cy - R, y1: cy + R};
+        if (b.x0 < fx0 || b.x1 > fx1 || b.y0 < fy0 || b.y1 > fy1 || clash(b)) continue;
+        iconOnly(cx, cy, badge, bcol); placed.push(b); return;
+      }
+      iconOnly(px, py, badge, bcol); placed.push({x0: px - R, x1: px + R, y0: py - R, y1: py + R}); return;
+    }
     const {w, h} = labelSize(t, size, badge, square), pad = 6, step = size*0.8, tries = [[0, 0]];
     for (let r = 1; r <= 14; r++) for (const [dx, dy] of [[0,-1],[0,1],[1,0],[-1,0],[1,-1],[-1,-1],[1,1],[-1,1]]) tries.push([dx*r*step*1.6, dy*r*step]);
     for (const [dx, dy] of tries) {
@@ -979,7 +1000,7 @@ function flatMapCanvas() {
     badgeLabel(t, px, py, size, badge, bcol, square);   // nowhere free nearby: keep its usual spot
     placed.push({x0: px - w/2, x1: px + w/2, y0: py - h/2, y1: py + h/2});
   }
-  byKind('site').filter(i => i.ptype !== 'CAB').forEach(it => {   // cabin sites show their number on the cabin roof
+  byKind('site').forEach(it => {   // every plot shows its number, cabins included (cabins print as plain plots)
     const b = bbox(sitePts(it)), r = (it.rot || 0)*Math.PI/180;
     const ox = b.cx*Math.cos(r) - b.cz*Math.sin(r), oz = b.cx*Math.sin(r) + b.cz*Math.cos(r);
     const [px, py] = P(PX(it.x + ox), PY(it.z + oz));
@@ -1005,7 +1026,7 @@ function flatMapCanvas() {
     x.beginPath(); x.arc(px, py, 16, 0, Math.PI*2); x.fillStyle = RED; x.fill(); x.lineWidth = 5; x.stroke();
   });
   // frame, title band
-  const BAND = mix(SC.band, '#ffffff', 0.24), BSUB = '#eef3f7';   // medium-toned header, never pitch dark
+  const BAND = mix(SC.band, '#ffffff', 0.18), BSUB = '#eef3f7';   // medium-toned header, never pitch dark
   x.lineWidth = 4; x.strokeStyle = PR.line; x.strokeRect(OX - 2, OY - 2, IW*K + 4, IH*K + 4);
   x.fillStyle = BAND; x.fillRect(0, 0, W, 214);
   text("BLUEGUM REACH TOURIST PARK", 90, 86, 76, '#fff', null, 900, 'left');
@@ -1017,14 +1038,21 @@ function flatMapCanvas() {
   }
   // legend
   const lx = OX + IW*K + 70, ly = OY, lw = W - lx - 70, rows = [['sq',PRINT_SITE.CAB,'WATERFRONT CABIN'],['sq',PRINT_SITE.DT,'DT = DRIVE-THROUGH SITE'],['sq',PRINT_SITE.P,'P = POWERED SITE'],['sq',PRINT_SITE.UP,'UP = UNPOWERED SITE'],['sq','#e3262b','FIRE HOSE REEL'],['sq',PR.pool,'SWIMMING POOL'],['sq',PR.park,'PARK & PLAYGROUND'],['sq',PR.road,'ROAD'],['tree',PR.canopy[0],'TREES'],['route','#1f6fb5','ROUTE TO YOUR SITE']];
-  const lh = 96 + rows.length*58;
+  const ICON_NAMES = {info: 'OFFICE', home: 'RESIDENCE & CABINS', P: 'VISITOR PARKING', wc: 'TOILETS & SHOWERS', access: 'DISABLED WC', laundry: 'LAUNDRY', pool: 'SWIMMING POOL',
+    kitchen: 'CAMP KITCHEN', play: 'PLAYGROUND', bbq: 'BBQ SHELTER', games: 'GAMES ROOM', dump: 'DUMP POINT', bin: 'BINS'};
+  usedIcons.forEach((u, badge) => {   // an icon whose area already has a colour row (pool, playground) sits on that swatch instead of a row of its own
+    const name = ICON_NAMES[badge] || (u.names[0] || '').toUpperCase(), host = rows.find(r => r[0] === 'sq' && !r[3] && r[2].includes(name));
+    if (host) host[3] = [badge, u.col]; else rows.push(['icon', badge, name, u.col]);
+  });
+  const RH = 50, lh = 96 + rows.length*RH;
   x.fillStyle = 'rgba(255,255,255,0.96)'; x.beginPath(); x.roundRect ? x.roundRect(lx, ly, lw, lh, 16) : x.rect(lx, ly, lw, lh); x.fill();
   x.lineWidth = 2.4; x.strokeStyle = PR.line; x.stroke();
   text('LEGEND', lx + 30, ly + 50, 36, INK, null, 900, 'left');
-  rows.forEach(([k, v, t], i) => {
-    const yy = ly + 112 + i*58, xx = lx + 62;
+  rows.forEach(([k, v, t, ic], i) => {
+    const yy = ly + 108 + i*RH, xx = lx + 62;
+    if (k === 'icon') { drawBadge(x, v, ic, xx, yy, 21); text(t, xx + 44, yy + 2, 28, INK, null, 800, 'left'); return; }
     if (k === 'dot') { x.fillStyle = v; x.beginPath(); x.arc(xx, yy, 14, 0, Math.PI*2); x.fill(); x.fillStyle = '#ffd200'; x.beginPath(); x.arc(xx, yy, 5, 0, Math.PI*2); x.fill(); text(t, xx + 44, yy + 2, 26, INK, null, 800, 'left'); }
-    else if (k === 'sq') { x.fillStyle = v; x.fillRect(xx - 20, yy - 20, 40, 40); x.lineWidth = 2.2; x.strokeStyle = PR.line; x.strokeRect(xx - 20, yy - 20, 40, 40); text(t, xx + 44, yy + 2, 30, INK, null, 800, 'left'); }
+    else if (k === 'sq') { x.fillStyle = v; x.fillRect(xx - 20, yy - 20, 40, 40); x.lineWidth = 2.2; x.strokeStyle = PR.line; x.strokeRect(xx - 20, yy - 20, 40, 40); if (Array.isArray(ic)) drawBadge(x, ic[0], ic[1], xx, yy, 14); text(t, xx + 44, yy + 2, 30, INK, null, 800, 'left'); }
     else if (k === 'tree') { x.beginPath(); [[-8,-6,13],[9,-5,12],[0,8,13]].forEach(([a,b,r]) => { x.moveTo(xx + a + r, yy + b); x.arc(xx + a, yy + b, r, 0, Math.PI*2); }); x.lineWidth = 4; x.strokeStyle = PR.treeEdge; x.stroke(); x.fillStyle = v; x.fill(); text(t, xx + 44, yy + 2, 30, INK, null, 800, 'left'); }
     else if (k === 'route') { x.lineCap = 'round'; x.beginPath(); x.moveTo(xx - 22, yy); x.lineTo(xx + 22, yy); x.lineWidth = 16; x.strokeStyle = '#ffffff'; x.stroke(); x.lineWidth = 10; x.strokeStyle = v; x.stroke(); text(t, xx + 44, yy + 2, 30, INK, null, 800, 'left'); }
     else { text(v, xx - 20, yy + 2, 32, INK, null, 900, 'left'); text(t, xx + 44, yy + 2, 30, INK, null, 700, 'left'); }

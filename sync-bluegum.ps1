@@ -96,8 +96,12 @@ if (-not $l.Contains("campatlas-print-hello")) { throw 'hand-off block not added
 
 # hero copy
 $h = $l
-$h = Swap $h '</style>' "header,footer,#legend,#compass,#controls,#note,#edbar,#det,#sitepop,#paint,#schemes{display:none!important}`n#stage canvas{cursor:default}`n</style>"
-$h = Swap $h 'scene.background.set(SC.sky);' "scene.background.set('#ffffff');   /* hero: same white as the home page behind it */"
+$h = Swap $h '</style>' "header,footer,#legend,#compass,#controls,#note,#edbar,#det,#sitepop,#paint,#schemes{display:none!important}`n#stage canvas{cursor:default}`nhtml,body,#stage{background:transparent!important}`n</style>"
+$h = Swap $h 'scene.background.set(SC.sky);' '/* hero: no background, the map floats on the page */'
+$h = Swap $h 'scene.background = new THREE.Color(SC.sky);' 'scene.background = null;   // hero: transparent'
+$h = Swap $h 'scene.add(table);' 'scene.add(table); table.visible = false;   // hero: no ground plane'
+$h = Swap $h 'new THREE.WebGLRenderer({antialias: true})' 'new THREE.WebGLRenderer({antialias: true, alpha: true})'
+$h = Swap $h 'const views = { d3: [[-20, 150, 235],[0,-2,10]]' 'const views = { d3: [[-40, 300, 470],[0,-2,10]]'   # hero: further back, so the whole park clears the frame as it spins
 $h = Swap $h 'controls.autoRotate = true;   // open in the 3D view, slowly spinning' "controls.autoRotate = true;   // hero: always slowly spinning`ncontrols.enabled = false; controls.autoRotateSpeed = 0.6;"
 $h = Swap $h '  window.ipmEmbed = true;' "  // hero copy: display only, no Print; it only sends the home page its 2D map, print and screen views`n  try { parent.postMessage({type: 'campatlas-a4', src: flatMapCanvas().toDataURL('image/jpeg', 0.88), screen: flatMapCanvas('screen').toDataURL('image/jpeg', 0.88)}, '*'); } catch (_) {}`n  return;`n  window.ipmEmbed = true;"
 $h = Swap $h '<title>Bluegum Reach Tourist Park 3D</title>' '<title>Bluegum Reach Tourist Park 3D (hero)</title>'

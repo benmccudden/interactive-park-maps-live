@@ -36,6 +36,12 @@ $l = Swap $l '<button id="vspin" aria-pressed="false">Spin</button>' '<button id
 $l = Swap $l 'controls.autoRotateSpeed = 0.8;' "controls.autoRotateSpeed = 0.8;`ncontrols.autoRotate = true;   // open in the 3D view, slowly spinning"
 $l = Swap $l ' Randomly generated sample park. Not a real place.</p>' '</p>' -Optional
 $l = [regex]::Replace($l, '  <p id="note">[^<]*</p>\r?\n', '', 1)   # the website says how to use the map itself
+# no colour picker on the website: always the park's own colours, whatever was saved before
+$l = Swap $l '</style>' "#paint,#schemes{display:none!important}`n</style>"
+$l = Swap $l 'try { const v = localStorage.getItem(SKEY); if (v && SCHEMES[v]) schemeName = v; } catch (_) {}' '// website copy: no colour picker, always the park''s own colours'
+$l = [regex]::Replace($l, "addEventListener\('storage', e => \{ if \(e\.key === SKEY[^\n]*\n", '', 1)
+$l = [regex]::Replace($l, "addEventListener\('pageshow', \(\) => \{ try \{ const v = localStorage\.getItem\(SKEY\)[^\n]*\n", '', 1)
+if ($l.Contains('localStorage.getItem(SKEY)')) { throw 'saved colours still read' }
 # Close (on the full-screen live map page) and Full screen (in the home page section) buttons
 $closeCss = @'
 #closeMap,#fsMap{align-self:center;color:#fff;border:1.5px solid rgba(255,255,255,.55);display:inline-flex;align-items:center;gap:8px}
@@ -67,7 +73,13 @@ $l = Swap $l "`n</body>" ("`n" + $closeJs.Replace("`r`n", "`n").TrimEnd("`n") + 
 $hand = @'
   // view-only copy embedded in the Interactive Park Maps website: no editing or saved layout.
   // It sends the website an image of the A4 page, and Print hands the finished PDF to the website to save.
-  if (parent === window) return;
+  if (parent === window) {   // opened on its own page (Try the 3D Map): Print saves the A4 PDF to this device
+    if (window.jspdf) {
+      downloads = {save: o => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([o.data], {type: 'application/pdf'})); a.download = o.filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return Promise.resolve(); }};
+      $('print').hidden = false;
+    }
+    return;
+  }
   window.ipmEmbed = true;   // the A4 preview follows colour changes and directions
   addEventListener('message', e => {
     if (e.source !== parent || !e.data || e.data.type !== 'campatlas-print-ready' || !window.jspdf) return;
@@ -87,7 +99,7 @@ $h = $l
 $h = Swap $h '</style>' "header,footer,#legend,#compass,#controls,#note,#edbar,#det,#sitepop,#paint,#schemes{display:none!important}`n#stage canvas{cursor:default}`n</style>"
 $h = Swap $h 'scene.background.set(SC.sky);' "scene.background.set('#ffffff');   /* hero: same white as the home page behind it */"
 $h = Swap $h 'controls.autoRotate = true;   // open in the 3D view, slowly spinning' "controls.autoRotate = true;   // hero: always slowly spinning`ncontrols.enabled = false; controls.autoRotateSpeed = 0.6;"
-$h = Swap $h '  if (parent === window) return;' "  if (parent === window) return;`n  // hero copy: display only, no Print; it only sends the home page its 2D map, print and screen views`n  try { parent.postMessage({type: 'campatlas-a4', src: flatMapCanvas().toDataURL('image/jpeg', 0.88), screen: flatMapCanvas('screen').toDataURL('image/jpeg', 0.88)}, '*'); } catch (_) {}`n  return;"
+$h = Swap $h '  window.ipmEmbed = true;' "  // hero copy: display only, no Print; it only sends the home page its 2D map, print and screen views`n  try { parent.postMessage({type: 'campatlas-a4', src: flatMapCanvas().toDataURL('image/jpeg', 0.88), screen: flatMapCanvas('screen').toDataURL('image/jpeg', 0.88)}, '*'); } catch (_) {}`n  return;`n  window.ipmEmbed = true;"
 $h = Swap $h '<title>Bluegum Reach Tourist Park 3D</title>' '<title>Bluegum Reach Tourist Park 3D (hero)</title>'
 [IO.File]::WriteAllText("$here\bluegum-hero.html", $h, $utf8)
 'built bluegum-3d.html and bluegum-hero.html from one source'
